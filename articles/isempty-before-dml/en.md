@@ -9,6 +9,9 @@ date: 2026-12-31
 You will find this check in almost every Apex codebase:
 
 ```apex
+insert new Contact(LastName = 'Doe', Email = 'doe@example.com');
+
+List<Contact> contacts = [SELECT Id, Email FROM Contact];
 List<Contact> contactsToUpdate = new List<Contact>();
 
 for (Contact con : contacts) {
@@ -22,12 +25,15 @@ if (!contactsToUpdate.isEmpty()) {
     update contactsToUpdate;
 }
 ```
+{: .run}
 
 The `if` is unnecessary. You can simply write:
 
 ```apex
 update contactsToUpdate;
 ```
+
+The contact already has an email, so the list stays empty. Run the example, then remove the `if` and run it again: the log still shows a single DML statement, the one from the `insert`.
 
 ## Why people write it
 

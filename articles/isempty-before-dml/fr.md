@@ -9,6 +9,9 @@ date: 2026-12-31
 On croise ce test dans presque toutes les bases de code Apex :
 
 ```apex
+insert new Contact(LastName = 'Doe', Email = 'doe@example.com');
+
+List<Contact> contacts = [SELECT Id, Email FROM Contact];
 List<Contact> contactsToUpdate = new List<Contact>();
 
 for (Contact con : contacts) {
@@ -22,12 +25,15 @@ if (!contactsToUpdate.isEmpty()) {
     update contactsToUpdate;
 }
 ```
+{: .run}
 
 Le `if` est inutile. On peut écrire directement :
 
 ```apex
 update contactsToUpdate;
 ```
+
+Le contact a déjà un email, donc la liste reste vide. Lancez l'exemple, puis retirez le `if` et relancez : le log affiche toujours une seule instruction DML, celle de l'`insert`.
 
 ## Pourquoi on l'écrit
 
