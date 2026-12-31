@@ -1,5 +1,5 @@
 // Bundles Napex and its standard schema into one Web Worker: npm install, then node build.mjs
-import { build } from 'esbuild'; import { readdirSync, readFileSync, existsSync, statSync, realpathSync } from 'fs'; import { join, resolve } from 'path';
+import { createHash } from 'crypto'; import { build } from 'esbuild'; import { readdirSync, readFileSync, existsSync, statSync, realpathSync, writeFileSync } from 'fs'; import { join, resolve } from 'path';
 const P = realpathSync('node_modules/@napex/cli/packages'); const pk = {};
 const scan = (d, n) => { for (const e of readdirSync(d, { withFileTypes: true })) if (e.isDirectory() && e.name !== 'node_modules') { const x = join(d, e.name); if (existsSync(join(x, 'package.json'))) { const j = JSON.parse(readFileSync(join(x, 'package.json'))); if (j.name) pk[j.name] = { x, j }; } if (n) scan(x, n - 1); } }; scan(P, 1);
 const standard = []; const walk = d => { for (const e of readdirSync(d)) { const x = join(d, e); if (statSync(x).isDirectory()) { if (!/^(communities|person-accounts|multi-account-contacts|labels)$/.test(e)) walk(x); } else standard.push(x); } }; walk(join(P, 'schema/standard'));
@@ -26,4 +26,7 @@ const r = await build({ entryPoints: ['worker.js'], bundle: true, format: 'iife'
    return patch || s.includes('import.meta.url') ? { contents: s.replaceAll('import.meta.url', JSON.stringify('file://' + a.path.replace(P, '/pk'))), loader: a.path.endsWith('ts') ? 'ts' : 'js' } : undefined; });
  } }] });
 if (patched.size !== Object.keys(patches).length) throw new Error('some patches were not applied');
-console.log((r.metafile.outputs['../../assets/apex/worker.js'].bytes / 1e6).toFixed(2), 'MB'); 
+console.log((r.metafile.outputs['../../assets/apex/worker.js'].bytes / 1e6).toFixed(2), 'MB');
+// run.js names the exact worker it was written for, so a browser never pairs it with an older cached one.
+const page = '../../assets/apex/run.js'; const version = createHash('sha256').update(readFileSync('../../assets/apex/worker.js')).digest('hex').slice(0, 10);
+writeFileSync(page, readFileSync(page, 'utf8').replace(/worker\.js\?v=\w+/, `worker.js?v=${version}`));

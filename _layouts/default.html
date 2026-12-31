@@ -17,7 +17,7 @@
   <title>{% if page.title %}{{ page.title | escape }} | {% endif %}{{ site.title }}</title>
   {% if page.description %}<meta name="description" content="{{ page.description | escape }}">{% endif %}
   <link rel="alternate" hreflang="{{ other_lang }}" href="{{ other_url | absolute_url }}">
-  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 </head>
 <body>
   <header class="site">

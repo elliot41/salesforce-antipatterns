@@ -3,7 +3,7 @@
   const T = document.documentElement.lang === 'en'
     ? { colon: ': ', run: 'Run', loading: 'Loading the Apex engine…', running: 'Running…', slow: 'Stopped: the code ran for more than 10 seconds.', failed: 'The Apex engine could not start.', compile: 'Compile error', missing: 'Not supported by this engine yet', label: 'Apex code, editable' }
     : { colon: ' : ', run: 'Exécuter', loading: 'Chargement du moteur Apex…', running: 'Exécution…', slow: 'Arrêté : le code tournait depuis plus de 10 secondes.', failed: "Le moteur Apex n'a pas pu démarrer.", compile: 'Erreur de compilation', missing: 'Pas encore pris en charge par ce moteur', label: 'Code Apex, modifiable' };
-  const url = window.APEX_WORKER || new URL('worker.js', document.currentScript.src).href;
+  const url = window.APEX_WORKER || new URL('worker.js?v=597a3adb24', document.currentScript.src).href;
   let engine;
 
   const start = () => engine ??= new Promise((resolve, reject) => {
