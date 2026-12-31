@@ -1,14 +1,29 @@
-<!DOCTYPE html>
+{% if page.lang == 'en' %}
+  {% assign home = '/en/' %}
+  {% assign other_lang = 'fr' %}
+  {% assign other_label = 'Français' %}
+  {% assign other_url = page.url | replace: '/en.html', '/fr.html' | replace: '/en/', '/' %}
+{% else %}
+  {% assign home = '/' %}
+  {% assign other_lang = 'en' %}
+  {% assign other_label = 'English' %}
+  {% assign other_url = page.url | replace: '/fr.html', '/en.html' %}
+  {% if page.url == '/' %}{% assign other_url = '/en/' %}{% endif %}
+{% endif %}<!DOCTYPE html>
 <html lang="{{ page.lang | default: 'fr' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% if page.title %}{{ page.title | escape }} | {% endif %}{{ site.title }}</title>
   {% if page.description %}<meta name="description" content="{{ page.description | escape }}">{% endif %}
+  <link rel="alternate" hreflang="{{ other_lang }}" href="{{ other_url | absolute_url }}">
   <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
 </head>
 <body>
-  <header class="site"><a href="{{ '/' | relative_url }}">{{ site.title }}</a></header>
+  <header class="site">
+    <a class="home" href="{{ home | relative_url }}">{{ site.title }}</a>
+    <a class="switch" href="{{ other_url | relative_url }}" lang="{{ other_lang }}" hreflang="{{ other_lang }}">{{ other_label }}</a>
+  </header>
   <main>
 {{ content }}
   </main>

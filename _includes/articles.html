@@ -1,0 +1,6 @@
+<ul class="articles">
+{% assign articles = site.pages | where: 'layout', 'article' | where: 'lang', page.lang | sort: 'date' | reverse %}
+{% for article in articles %}
+  <li><a href="{{ article.url | relative_url }}">{{ article.title | escape }}</a></li>
+{% endfor %}
+</ul>
