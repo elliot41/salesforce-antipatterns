@@ -9,30 +9,54 @@ date: 2026-12-31
 One `static` method that does everything, with a comment to announce each step:
 
 ```apex
-public static void qualify(List<Lead> leads) {
-    for (Lead record : leads) {
-        // Set the default country
-        if (record.Country == null) {
-            record.Country = 'France';
-        }
+public static void closeDeal(Id opportunityId) {
+    // Load the opportunity
+    Opportunity opp = [
+        SELECT Id, Name, Amount, AccountId, OwnerId
+        FROM Opportunity
+        WHERE Id = :opportunityId
+    ];
 
-        // Compute the rating
-        if (record.AnnualRevenue > 1000000) {
-            record.Rating = 'Hot';
-        } else if (record.NumberOfEmployees > 200) {
-            record.Rating = 'Warm';
-        } else {
-            record.Rating = 'Cold';
-        }
-
-        // ... and ten more steps
+    // Check the amount
+    if (opp.Amount == null || opp.Amount <= 0) {
+        throw new IllegalArgumentException('The amount is required');
     }
 
-    update leads;
+    // Close the opportunity
+    opp.StageName = 'Closed Won';
+    opp.CloseDate = Date.today();
+    update opp;
+
+    // Rate the account
+    Account acc = new Account(Id = opp.AccountId);
+    if (opp.Amount > 100000) {
+        acc.Rating = 'Hot';
+    } else if (opp.Amount > 10000) {
+        acc.Rating = 'Warm';
+    } else {
+        acc.Rating = 'Cold';
+    }
+    update acc;
+
+    // Create the follow-up task
+    Task followUp = new Task();
+    followUp.Subject = 'Call the customer';
+    followUp.WhatId = opp.Id;
+    followUp.OwnerId = opp.OwnerId;
+    followUp.ActivityDate = Date.today().addDays(7);
+    insert followUp;
+
+    // Notify the owner
+    Messaging.SingleEmailMessage email = new Messaging.SingleEmailMessage();
+    email.setTargetObjectId(opp.OwnerId);
+    email.setSaveAsActivity(false);
+    email.setSubject('Deal closed: ' + opp.Name);
+    email.setPlainTextBody('Congratulations!');
+    Messaging.sendEmail(new List<Messaging.SingleEmailMessage>{ email });
 }
 ```
 
-The example is shortened. In a real codebase, this method can run to 300 lines.
+It loads, checks, saves, computes, creates a task and sends an email. And this is only an example: in a real codebase, it can run to 300 lines.
 
 ## How it happens
 
@@ -42,50 +66,54 @@ Nobody writes 300 lines in one go. You add an `if` for one request, then another
 
 - **When reading**: you have to go through everything to find the rule you are looking for.
 - **When changing it**: a variable declared at the top can be modified anywhere below.
-- **When testing**: to check how `Rating` is computed, you have to insert leads, run every step, then query the leads again.
+- **When testing**: to check how `Rating` is computed, you have to create an account and an opportunity, run every step, then query the account again.
 
 ## Split it by step
 
 The comments already show where to cut. Each step becomes a `static` method in the same class, and the comment becomes its name:
 
 ```apex
-public static void qualify(List<Lead> leads) {
-    for (Lead record : leads) {
-        setDefaultCountry(record);
-        record.Rating = getRating(record);
-    }
+public static void closeDeal(Id opportunityId) {
+    Opportunity opp = getOpportunity(opportunityId);
 
-    update leads;
+    checkAmount(opp);
+    closeOpportunity(opp);
+    rateAccount(opp);
+    createFollowUpTask(opp);
+    notifyOwner(opp);
 }
+```
 
-private static void setDefaultCountry(Lead record) {
-    if (record.Country == null) {
-        record.Country = 'France';
-    }
+`closeDeal` now reads like a table of contents. There is no object or new class to create.
+
+Here is the `Rating` step. The others follow the same principle:
+
+```apex
+private static void rateAccount(Opportunity opp) {
+    update new Account(
+        Id = opp.AccountId,
+        Rating = getRating(opp.Amount)
+    );
 }
 
 @TestVisible
-private static String getRating(Lead record) {
-    if (record.AnnualRevenue > 1000000) {
+private static String getRating(Decimal amount) {
+    if (amount > 100000) {
         return 'Hot';
     }
-    if (record.NumberOfEmployees > 200) {
+    if (amount > 10000) {
         return 'Warm';
     }
     return 'Cold';
 }
 ```
 
-`qualify` now reads like a table of contents. There is no object or new class to create: each method receives what it needs as parameters.
-
-And the `Rating` logic can be tested without any DML. If these methods are in a `LeadService` class:
+The logic can now be tested in one line, without creating any data. If these methods are in a `DealService` class:
 
 ```apex
 @IsTest
-static void highRevenueIsHot() {
-    Lead record = new Lead(AnnualRevenue = 2000000);
-
-    Assert.areEqual('Hot', LeadService.getRating(record));
+static void bigDealIsHot() {
+    Assert.areEqual('Hot', DealService.getRating(200000));
 }
 ```
 
