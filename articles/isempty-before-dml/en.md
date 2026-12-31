@@ -48,6 +48,7 @@ delete accounts;
 
 System.debug(Limits.getDmlStatements()); // 0
 ```
+{: .run}
 
 ## What the check costs
 
@@ -67,6 +68,7 @@ if (!accounts.isEmpty()) { // NullPointerException
     update accounts;
 }
 ```
+{: .run}
 
 The right protection is to initialize the list when you declare it.
 

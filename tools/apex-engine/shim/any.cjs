@@ -1,0 +1,4 @@
+const no = n => () => { throw new Error('unavailable in browser: ' + n) };
+const m = { randomUUID: () => crypto.randomUUID(), homedir: () => '/tmp', tmpdir: () => '/tmp', domainToASCII: s => { try { return new URL('http://' + s).hostname } catch { return '' } }, fileURLToPath: u => String(u).replace(/^file:\/\//, ''), pathToFileURL: p => new URL('file://' + p), createRequire: () => no('require'), setTimeout: (ms) => new Promise(r => setTimeout(r, ms)), parentPort: null, workerData: null, isMainThread: true, availableParallelism: () => 1, cpus: () => [1] };
+for (const n of ['createHash','createHmac','createCipheriv','createDecipheriv','createSign','createVerify','createPrivateKey','createPublicKey','randomBytes','randomInt','sign','verify','timingSafeEqual','execFileSync','execFile','spawn','spawnSync','Worker','inspect','promisify','getHeapStatistics','setFlagsFromString','runInNewContext','AsyncLocalStorage']) m[n] ??= no(n);
+module.exports = m;

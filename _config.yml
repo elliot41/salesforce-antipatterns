@@ -1,7 +1,7 @@
 title: Salesforce Antipatterns
 url: https://elliot41.github.io
 baseurl: /salesforce-antipatterns
-exclude: [README.md, Gemfile, Gemfile.lock]
+exclude: [README.md, tools, Gemfile, Gemfile.lock]
 defaults:
   - scope: {path: articles}
     values: {layout: article}

@@ -25,3 +25,9 @@ pre code { background: none; padding: 0; }
 .s, .s1, .s2 { color: var(--str); }
 .m, .mi { color: var(--num); }
 .c, .c1, .cm { color: var(--muted); }
+.run code { display: block; line-height: inherit; }
+.run-button { font: inherit; font-size: .95rem; padding: .35rem .9rem; border: 1px solid var(--link); border-radius: 6px; background: var(--link); color: var(--bg); cursor: pointer; }
+.run-button:disabled { opacity: .6; cursor: wait; }
+.run-output { display: block; white-space: pre-wrap; margin-top: .75rem; padding: .6rem 1rem; border-left: 3px solid var(--link); font: .9rem/1.5 ui-monospace, Consolas, monospace; }
+.run-output[hidden] { display: none; }
+.run-output.failed { border-left-color: var(--kw); }

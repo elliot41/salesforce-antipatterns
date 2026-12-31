@@ -48,6 +48,7 @@ delete accounts;
 
 System.debug(Limits.getDmlStatements()); // 0
 ```
+{: .run}
 
 ## Ce que coûte le test
 
@@ -67,6 +68,7 @@ if (!accounts.isEmpty()) { // NullPointerException
     update accounts;
 }
 ```
+{: .run}
 
 La bonne protection est d'initialiser la liste dès sa déclaration.
 

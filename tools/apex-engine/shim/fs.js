@@ -1,0 +1,14 @@
+export const files = new Map();
+const norm = p => String(p instanceof URL ? p.pathname : p).replace(/^file:\/\//,'').replace(/\/+/g,'/').replace(/(.)\/$/,'$1');
+const isDir = p => { p = p==='/'?'':p; for (const k of files.keys()) if (k.startsWith(p + '/')) return true; return false; };
+const enoent = p => Object.assign(new Error('ENOENT: ' + p), { code: 'ENOENT' });
+export const existsSync = p => { p = norm(p); return files.has(p) || isDir(p); };
+export const readFileSync = (p, o) => { p = norm(p); if (!files.has(p)) throw enoent(p); const v = files.get(p); const enc = typeof o === 'string' ? o : o?.encoding; const b = typeof v === 'string' ? new TextEncoder().encode(v) : v; return enc ? new TextDecoder().decode(b) : Buf(b); };
+const Buf = b => { const c = new Uint8Array(b); c.toString = function () { return new TextDecoder().decode(this); }; return c; };
+const stat = p => { p = norm(p); const f = files.has(p), d = isDir(p); if (!f && !d) throw enoent(p); return { isFile: () => f, isDirectory: () => d, isSymbolicLink: () => false, size: 0, mtimeMs: 0 }; };
+export const statSync = (p, o) => { try { return stat(p); } catch (e) { if (o?.throwIfNoEntry === false) return undefined; throw e; } };
+export const lstatSync = statSync;
+export const readdirSync = (p, o) => { p = norm(p); if (!isDir(p)) throw enoent(p); const pre = p === '/' ? '/' : p + '/'; const n = new Set(); for (const k of files.keys()) if (k.startsWith(pre)) n.add(k.slice(pre.length).split('/')[0]); return [...n].map(name => o?.withFileTypes ? { name, parentPath: p, path: p, ...stat(pre + name) } : name); };
+export const realpathSync = p => norm(p); realpathSync.native = realpathSync;
+export const writeFileSync = () => {}, mkdirSync = () => {}, rmSync = () => {}, renameSync = () => {}, unlinkSync = () => {}, mkdtempSync = p => p, copyFileSync = () => {}, appendFileSync = () => {}, utimesSync = () => {}, chmodSync = () => {}, openSync = () => 0, closeSync = () => {}, watch = () => {}, createReadStream = () => {}, cpSync = () => {}, symlinkSync = () => {}, linkSync = () => {}, readSync = () => 0, writeSync = () => 0, fstatSync = () => ({});
+export default { existsSync, readFileSync, statSync, readdirSync, realpathSync, writeFileSync, mkdirSync };
