@@ -89,44 +89,6 @@ static void highRevenueIsHot() {
 }
 ```
 
-## Le piège : cacher une requête dans une boucle
-
-Les limites s'appliquent à la transaction, pas à la méthode. Découper ne donne donc pas droit à plus de requêtes, et peut même en masquer. Ici, rien dans la boucle ne montre qu'elle lance une requête SOQL par lead (l'exemple est à lancer dans *Execute Anonymous*, qui n'accepte pas le mot-clé `static`) :
-
-```apex
-Boolean isKnownCompany(Lead record) {
-    List<Account> matches = [SELECT Id FROM Account WHERE Name = :record.Company];
-    return !matches.isEmpty();
-}
-
-List<Lead> leads = new List<Lead>{
-    new Lead(Company = 'Acme'),
-    new Lead(Company = 'Globex'),
-    new Lead(Company = 'Initech')
-};
-
-for (Lead record : leads) {
-    if (isKnownCompany(record)) {
-        record.Rating = 'Hot';
-    }
-}
-
-System.debug(Limits.getQueries()); // 3
-```
-{: .run}
-
-Avec 200 leads, on dépasse la limite de 100 requêtes d'une transaction synchrone. La règle : une méthode appelée dans une boucle ne fait ni SOQL ni DML. Celle qui en a besoin reçoit toute la liste, avant la boucle :
-
-```apex
-Set<String> knownCompanies = getKnownCompanies(leads); // 1 query
-
-for (Lead record : leads) {
-    if (knownCompanies.contains(record.Company)) {
-        record.Rating = 'Hot';
-    }
-}
-```
-
 ## À partir de quand est-ce trop long ?
 
 Il n'y a pas de seuil officiel. Martin Fowler se méfie au-delà d'une demi-douzaine de lignes. PMD, l'outil d'analyse de code, signale par défaut une méthode Apex à partir de 40 instructions.
@@ -140,7 +102,7 @@ Le nombre de lignes n'est qu'un indice. Deux questions sont plus utiles :
 
 ## À retenir
 
-Une méthode, une étape, un nom clair. Et gardez le SOQL et le DML hors des méthodes appelées dans une boucle.
+Une méthode, une étape, un nom clair.
 
 ## Sources
 

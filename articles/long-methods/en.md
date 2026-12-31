@@ -89,44 +89,6 @@ static void highRevenueIsHot() {
 }
 ```
 
-## The trap: hiding a query in a loop
-
-Limits apply to the transaction, not to the method. Splitting therefore does not give you more queries, and it can even hide some. Here, nothing in the loop shows that it runs one SOQL query per lead (the example is meant for *Execute Anonymous*, which does not accept the `static` keyword):
-
-```apex
-Boolean isKnownCompany(Lead record) {
-    List<Account> matches = [SELECT Id FROM Account WHERE Name = :record.Company];
-    return !matches.isEmpty();
-}
-
-List<Lead> leads = new List<Lead>{
-    new Lead(Company = 'Acme'),
-    new Lead(Company = 'Globex'),
-    new Lead(Company = 'Initech')
-};
-
-for (Lead record : leads) {
-    if (isKnownCompany(record)) {
-        record.Rating = 'Hot';
-    }
-}
-
-System.debug(Limits.getQueries()); // 3
-```
-{: .run}
-
-With 200 leads, you exceed the limit of 100 queries in a synchronous transaction. The rule: a method called in a loop does no SOQL and no DML. A method that needs them takes the whole list, before the loop:
-
-```apex
-Set<String> knownCompanies = getKnownCompanies(leads); // 1 query
-
-for (Lead record : leads) {
-    if (knownCompanies.contains(record.Company)) {
-        record.Rating = 'Hot';
-    }
-}
-```
-
 ## How long is too long?
 
 There is no official threshold. Martin Fowler gets suspicious beyond half a dozen lines. PMD, the code analysis tool, reports an Apex method from 40 statements by default.
@@ -140,7 +102,7 @@ Conversely, there is no need to split a short method that reads in one go. If th
 
 ## Takeaway
 
-One method, one step, one clear name. And keep SOQL and DML out of methods called in a loop.
+One method, one step, one clear name.
 
 ## Sources
 
