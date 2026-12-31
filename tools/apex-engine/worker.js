@@ -9,8 +9,10 @@ files.set('/p/force-app/main/default/classes/readme.txt', '');
 const run = assembleRun(openProject('/p'));
 
 self.onmessage = ({ data: source }) => {
+  const started = performance.now();
   try {
-    self.postMessage({ result: runScript(run, source, 'script', () => {}) });
+    const result = runScript(run, source, 'script', () => {});
+    self.postMessage({ result, started, finished: performance.now(), startedAt: performance.timeOrigin + started });
   } catch (error) {
     self.postMessage({ error: String(error?.message ?? error) });
   }
