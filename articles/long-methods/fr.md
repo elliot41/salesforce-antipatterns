@@ -6,31 +6,29 @@ date: 2026-12-31
 
 # Antipattern : les méthodes trop longues
 
-Une méthode qui fait tout, avec un commentaire pour annoncer chaque étape :
+Une méthode `static` qui fait tout, avec un commentaire pour annoncer chaque étape :
 
 ```apex
-public class LeadService {
-    public static void qualify(List<Lead> leads) {
-        for (Lead record : leads) {
-            // Set the default country
-            if (record.Country == null) {
-                record.Country = 'France';
-            }
-
-            // Compute the rating
-            if (record.AnnualRevenue > 1000000) {
-                record.Rating = 'Hot';
-            } else if (record.NumberOfEmployees > 200) {
-                record.Rating = 'Warm';
-            } else {
-                record.Rating = 'Cold';
-            }
-
-            // ... and ten more steps
+public static void qualify(List<Lead> leads) {
+    for (Lead record : leads) {
+        // Set the default country
+        if (record.Country == null) {
+            record.Country = 'France';
         }
 
-        update leads;
+        // Compute the rating
+        if (record.AnnualRevenue > 1000000) {
+            record.Rating = 'Hot';
+        } else if (record.NumberOfEmployees > 200) {
+            record.Rating = 'Warm';
+        } else {
+            record.Rating = 'Cold';
+        }
+
+        // ... and ten more steps
     }
+
+    update leads;
 }
 ```
 
@@ -48,39 +46,39 @@ Personne n'écrit 300 lignes d'un coup. On ajoute un `if` pour une demande, puis
 
 ## Découper par étape
 
-Les commentaires indiquent déjà où couper. Chaque étape devient une méthode, et le commentaire devient son nom :
+Les commentaires indiquent déjà où couper. Chaque étape devient une méthode `static` dans la même classe, et le commentaire devient son nom :
 
 ```apex
-public class LeadService {
-    public static void qualify(List<Lead> leads) {
-        for (Lead record : leads) {
-            setDefaultCountry(record);
-            record.Rating = getRating(record);
-        }
-
-        update leads;
+public static void qualify(List<Lead> leads) {
+    for (Lead record : leads) {
+        setDefaultCountry(record);
+        record.Rating = getRating(record);
     }
 
-    private static void setDefaultCountry(Lead record) {
-        if (record.Country == null) {
-            record.Country = 'France';
-        }
-    }
+    update leads;
+}
 
-    @TestVisible
-    private static String getRating(Lead record) {
-        if (record.AnnualRevenue > 1000000) {
-            return 'Hot';
-        }
-        if (record.NumberOfEmployees > 200) {
-            return 'Warm';
-        }
-        return 'Cold';
+private static void setDefaultCountry(Lead record) {
+    if (record.Country == null) {
+        record.Country = 'France';
     }
+}
+
+@TestVisible
+private static String getRating(Lead record) {
+    if (record.AnnualRevenue > 1000000) {
+        return 'Hot';
+    }
+    if (record.NumberOfEmployees > 200) {
+        return 'Warm';
+    }
+    return 'Cold';
 }
 ```
 
-`qualify` se lit maintenant comme un sommaire. Et le calcul du `Rating` se teste sans aucun DML :
+`qualify` se lit maintenant comme un sommaire. Pas besoin de créer un objet ni une nouvelle classe : chaque méthode reçoit en paramètre ce dont elle a besoin.
+
+Et le calcul du `Rating` se teste sans aucun DML. Si ces méthodes sont dans une classe `LeadService` :
 
 ```apex
 @IsTest
@@ -93,7 +91,7 @@ static void highRevenueIsHot() {
 
 ## Le piège : cacher une requête dans une boucle
 
-Les limites s'appliquent à la transaction, pas à la méthode. Découper ne donne donc pas droit à plus de requêtes, et peut même en masquer. Ici, rien dans la boucle ne montre qu'elle lance une requête SOQL par lead :
+Les limites s'appliquent à la transaction, pas à la méthode. Découper ne donne donc pas droit à plus de requêtes, et peut même en masquer. Ici, rien dans la boucle ne montre qu'elle lance une requête SOQL par lead (l'exemple est à lancer dans *Execute Anonymous*, qui n'accepte pas le mot-clé `static`) :
 
 ```apex
 Boolean isKnownCompany(Lead record) {

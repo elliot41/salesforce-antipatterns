@@ -6,31 +6,29 @@ date: 2026-12-31
 
 # Antipattern: methods that are too long
 
-One method that does everything, with a comment to announce each step:
+One `static` method that does everything, with a comment to announce each step:
 
 ```apex
-public class LeadService {
-    public static void qualify(List<Lead> leads) {
-        for (Lead record : leads) {
-            // Set the default country
-            if (record.Country == null) {
-                record.Country = 'France';
-            }
-
-            // Compute the rating
-            if (record.AnnualRevenue > 1000000) {
-                record.Rating = 'Hot';
-            } else if (record.NumberOfEmployees > 200) {
-                record.Rating = 'Warm';
-            } else {
-                record.Rating = 'Cold';
-            }
-
-            // ... and ten more steps
+public static void qualify(List<Lead> leads) {
+    for (Lead record : leads) {
+        // Set the default country
+        if (record.Country == null) {
+            record.Country = 'France';
         }
 
-        update leads;
+        // Compute the rating
+        if (record.AnnualRevenue > 1000000) {
+            record.Rating = 'Hot';
+        } else if (record.NumberOfEmployees > 200) {
+            record.Rating = 'Warm';
+        } else {
+            record.Rating = 'Cold';
+        }
+
+        // ... and ten more steps
     }
+
+    update leads;
 }
 ```
 
@@ -48,39 +46,39 @@ Nobody writes 300 lines in one go. You add an `if` for one request, then another
 
 ## Split it by step
 
-The comments already show where to cut. Each step becomes a method, and the comment becomes its name:
+The comments already show where to cut. Each step becomes a `static` method in the same class, and the comment becomes its name:
 
 ```apex
-public class LeadService {
-    public static void qualify(List<Lead> leads) {
-        for (Lead record : leads) {
-            setDefaultCountry(record);
-            record.Rating = getRating(record);
-        }
-
-        update leads;
+public static void qualify(List<Lead> leads) {
+    for (Lead record : leads) {
+        setDefaultCountry(record);
+        record.Rating = getRating(record);
     }
 
-    private static void setDefaultCountry(Lead record) {
-        if (record.Country == null) {
-            record.Country = 'France';
-        }
-    }
+    update leads;
+}
 
-    @TestVisible
-    private static String getRating(Lead record) {
-        if (record.AnnualRevenue > 1000000) {
-            return 'Hot';
-        }
-        if (record.NumberOfEmployees > 200) {
-            return 'Warm';
-        }
-        return 'Cold';
+private static void setDefaultCountry(Lead record) {
+    if (record.Country == null) {
+        record.Country = 'France';
     }
+}
+
+@TestVisible
+private static String getRating(Lead record) {
+    if (record.AnnualRevenue > 1000000) {
+        return 'Hot';
+    }
+    if (record.NumberOfEmployees > 200) {
+        return 'Warm';
+    }
+    return 'Cold';
 }
 ```
 
-`qualify` now reads like a table of contents. And the `Rating` logic can be tested without any DML:
+`qualify` now reads like a table of contents. There is no object or new class to create: each method receives what it needs as parameters.
+
+And the `Rating` logic can be tested without any DML. If these methods are in a `LeadService` class:
 
 ```apex
 @IsTest
@@ -93,7 +91,7 @@ static void highRevenueIsHot() {
 
 ## The trap: hiding a query in a loop
 
-Limits apply to the transaction, not to the method. Splitting therefore does not give you more queries, and it can even hide some. Here, nothing in the loop shows that it runs one SOQL query per lead:
+Limits apply to the transaction, not to the method. Splitting therefore does not give you more queries, and it can even hide some. Here, nothing in the loop shows that it runs one SOQL query per lead (the example is meant for *Execute Anonymous*, which does not accept the `static` keyword):
 
 ```apex
 Boolean isKnownCompany(Lead record) {
