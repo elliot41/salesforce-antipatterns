@@ -1,6 +1,7 @@
 ---
 title: "Antipattern : tester isEmpty() avant un DML"
 lang: fr
+date: 2026-12-31
 ---
 
 # Antipattern : tester `isEmpty()` avant un DML
